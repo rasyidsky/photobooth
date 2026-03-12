@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Korean Photobooth Mobile Friendly</title>
+<script src="https://cdn.jsdelivr.net/npm/gif.js.optimized/dist/gif.js"></script>
+
+<style>
+body{
+  font-family:Arial, sans-serif;
+  text-align:center;
+  background:linear-gradient(135deg,#ffd6e7,#ffffff,#d6f0ff);
+  padding:20px;
+  margin:0;
+}
+
+video{display:none;}
+
+canvas{
+  width:100%;
+  max-width:420px;
+  aspect-ratio:2/3;
+  background:white;
+  border-radius:30px;
+  border:6px solid white;
+  box-shadow:0 10px 25px rgba(0,0,0,0.3);
+  position:relative;
+}
+
+#count{
+  font-size:80px;
+  animation:blink 1s infinite;
+  color:#e74c3c;
+}
+
+@keyframes blink{
+  0%{opacity:1; transform:scale(1);}
+  50%{opacity:0.1; transform:scale(1.5);}
+  100%{opacity:1; transform:scale(1);}
+}
+
+/* BUTTON STYLE */
+button{
+  padding:12px 18px;
+  margin:5px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+  transition:all .2s ease;
+  font-size:16px;
+}
+button:hover{transform:scale(1.1); background:#2980b9; color:white;}
+button:active{transform:scale(.9);}
+.clicked{animation:bounce .3s;}
+@keyframes bounce{
+  0%{transform:scale(1)}
+  50%{transform:scale(1.2)}
+  100%{transform:scale(1)}
+}
+
+/* FLASH */
+#flash{
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  background:white;
+  opacity:0;
+  pointer-events:none;
+}
+.flash{animation:flash .3s;}
+@keyframes flash{
+  0%{opacity:1}
+  100%{opacity:0}
+}
+
+/* EMOJI PICKER */
+.emoji-picker button{
+  font-size:22px;
+  background:white;
+  margin:2px;
+}
+
+/* MEDIA QUERY */
+@media only screen and (max-width:480px){
+  #count{ font-size:60px; }
+  button{ font-size:18px; padding:14px 20px; }
+  canvas{ max-width:95%; border-width:4px; }
+}
+
+/* MODAL ABOUT */
+#aboutModal{
+  display:none;
+  position:fixed;
+  z-index:999;
+  left:0; top:0;
+  width:100%;
+  height:100%;
+  overflow:auto;
+  background-color:rgba(0,0,0,0.6);
+}
+#aboutContent{
+  background-color:#fff;
+  margin:10% auto;
+  padding:20px;
+  border-radius:12px;
+  max-width:400px;
+  text-align:center;
+  box-shadow:0 5px 15px rgba(0,0,0,0.3);
+}
+#closeAbout{
+  background:#e74c3c;
+  color:white;
+  float:right;
+  font-weight:bold;
+  font-size:16px;
+  border-radius:5px;
+  padding:5px 10px;
+  cursor:pointer;
+}
+
+/* CARD ABOUT */
+.card{
+  background:#f9f9f9;
+  border-radius:12px;
+  padding:20px;
+  margin-top:10px;
+  box-shadow:0 5px 15px rgba(0,0,0,0.2);
+}
+.card img{
+  width:100px;
+  height:100px;
+  border-radius:50%;
+  object-fit:cover;
+}
+.card p{
+  margin-top:10px;
+  font-size:16px;
+}
+
+/* TOMBOL ABOUT POJOK KANAN */
+#aboutBtn{
+  position:fixed;
+  top:15px;
+  right:15px;
+  z-index:1000;
+  background:#3498db;
+  color:white;
+  border-radius:8px;
+  padding:10px 14px;
+  font-size:16px;
+  cursor:pointer;
+  transition:all .3s ease;
+}
+#aboutBtn:hover{
+  transform:scale(1.2) rotate(-5deg);
+  background:#1abc9c;
+}
+
+/* STICKER DRAG */
+.sticker{
+  position:absolute;
+  font-size:40px;
+  cursor:move;
+}
+</style>
+</head>
+
+<body>
+<h2>📸 photobooth by aceed</h2>
+<div id="count"></div>
+<div id="flash"></div>
+
+<video id="video" autoplay playsinline></video>
+<canvas id="canvas" width="420" height="630"></canvas>
+
+<br>
+<button onclick="setMode('single')">Mode 1 Foto</button>
+<button onclick="setMode('strip')">Mode 4 Foto</button>
+<br>
+<button onclick="startBooth()">📸 Ambil Foto</button>
+<button onclick="downloadPhoto()">💾 Download</button>
+<button onclick="createGIF()">🎞 Buat GIF</button>
+
+<h3>warna frame </h3>
+<button onclick="setFrame('white')">White</button>
+<button onclick="setFrame('pink')">Pink</button>
+<button onclick="setFrame('blue')">Blue</button>
+<button onclick="setFrame('green')">Hijau</button>
+
+<h3>Frame Lucu</h3>
+<button onclick="setCuteFrame('heart')">❤️ Heart</button>
+<button onclick="setCuteFrame('couple')">💑 Couple</button>
+<button onclick="setCuteFrame('birthday')">🎂 Birthday</button>
+
+<h3>Sticker Emoji</h3>
+<div class="emoji-picker">
+<button onclick="addSticker('❤️')">❤️</button>
+<button onclick="addSticker('😂')">😂</button>
+<button onclick="addSticker('✨')">✨</button>
+<button onclick="addSticker('🌸')">🌸</button>
+<button onclick="addSticker('😎')">😎</button>
+<button onclick="addSticker('🐰')">🐰</button>
+</div>
+
+<audio id="clickSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_0a4c0a3f54.mp3"></audio>
+<div id="gifResult"></div>
+
+<button id="aboutBtn" onclick="showAbout()">ℹ️ About</button>
+
+<div id="aboutModal">
+  <div id="aboutContent">
+    <span id="closeAbout" onclick="closeAbout()">X</span>
+    <h2>About Creator Photobooth</h2>
+    <div class="card">
+      <img src="anakkebanggaanmama.jpg" alt="Creator">
+      <p>fotone bocil kematian </p>
+    </div>
+  </div>
+</div>
+
+<script>
+const video=document.getElementById("video")
+const canvas=document.getElementById("canvas")
+const ctx=canvas.getContext("2d")
+const countText=document.getElementById("count")
+const clickSound=document.getElementById("clickSound")
+const flash=document.getElementById("flash")
+const aboutModal=document.getElementById("aboutModal")
+
+let shots=[]
+let mode="strip"
+let frameColor="white"
+let cuteFrame="none"
+
+// Sticker drag & drop
+function addSticker(emoji){
+  const s=document.createElement("div")
+  s.className="sticker"
+  s.innerText=emoji
+  s.style.left="50px"
+  s.style.top="50px"
+  s.draggable=true
+  s.onmousedown=dragMouseDown
+  document.body.appendChild(s)
+}
+
+let selectedSticker=null, offsetX=0, offsetY=0
+function dragMouseDown(e){
+  selectedSticker=e.target
+  offsetX=e.clientX - selectedSticker.offsetLeft
+  offsetY=e.clientY - selectedSticker.offsetTop
+  document.onmousemove=dragMouseMove
+  document.onmouseup=dragMouseUp
+}
+function dragMouseMove(e){
+  if(!selectedSticker) return
+  selectedSticker.style.left=(e.clientX - offsetX)+"px"
+  selectedSticker.style.top=(e.clientY - offsetY)+"px"
+}
+function dragMouseUp(){selectedSticker=null;document.onmousemove=null;document.onmouseup=null;}
+
+// Camera + countdown dengan efek blink dan flash
+async function startBooth(){
+  shots=[]
+  let total=mode==="single"?1:4
+  for(let i=0;i<total;i++){
+    await countdownEffect()
+    capture()
+  }
+  renderPhoto()
+}
+
+function countdownEffect(){
+  return new Promise(resolve=>{
+    let n=3
+    countText.innerText=n
+    const interval=setInterval(()=>{
+      n--
+      if(n>0){countText.innerText=n}else{
+        clearInterval(interval)
+        countText.innerText=""
+        resolve()
+      }
+    },1000)
+  })
+}
+
+function cameraFlash(){
+  flash.classList.add("flash")
+  setTimeout(()=>flash.classList.remove("flash"),300)
+}
+
+function capture(){
+  cameraFlash()
+  clickSound.currentTime=0
+  clickSound.play()
+  if(navigator.vibrate){navigator.vibrate(80)}
+
+  const temp=document.createElement("canvas")
+  temp.width=300
+  temp.height=300
+  const t=temp.getContext("2d")
+  t.drawImage(video,0,0,300,300)
+  shots.push(temp)
+}
+
+function renderPhoto(){
+  ctx.fillStyle=frameColor==="white"? "#ffffff" :
+                frameColor==="pink"? "#ffd6e7" :
+                frameColor==="blue"? "#d6f0ff" :
+                frameColor==="green"? "#d4ffd6" : "#ffffff"
+  ctx.fillRect(0,0,420,630)
+
+  ctx.save()
+  const r=30
+  ctx.beginPath()
+  ctx.moveTo(60+r,120)
+  ctx.lineTo(360-r,120)
+  ctx.quadraticCurveTo(360,120,360,120+r)
+  ctx.lineTo(360,420-r)
+  ctx.quadraticCurveTo(360,420,360-r,420)
+  ctx.lineTo(60+r,420)
+  ctx.quadraticCurveTo(60,420,60,420-r)
+  ctx.lineTo(60,120+r)
+  ctx.quadraticCurveTo(60,120,60+r,120)
+  ctx.closePath()
+  ctx.clip()
+
+  if(mode==="single"){
+    ctx.drawImage(shots[0],60,120,300,300)
+  } else {
+    shots.forEach((img,i)=>{
+      ctx.drawImage(img,60,40+i*140,300,130)
+    })
+  }
+  ctx.restore()
+}
+
+function downloadPhoto(){
+  const link=document.createElement("a")
+  link.download="photobooth.png"
+  link.href=canvas.toDataURL()
+  link.click()
+}
+
+function createGIF(){
+  if(shots.length===0){alert("ambil foto dulu");return}
+  const gif=new GIF({workers:2,quality:10})
+  shots.forEach(frame=>{
+    gif.addFrame(frame,{delay:500})
+  })
+  gif.on("finished",function(blob){
+    const url=URL.createObjectURL(blob)
+    const img=document.createElement("img")
+    img.src=url
+    img.style.width="200px"
+    document.getElementById("gifResult").innerHTML=""
+    document.getElementById("gifResult").appendChild(img)
+  })
+  gif.render()
+}
+
+// Buttons animation
+document.querySelectorAll("button").forEach(btn=>{
+  btn.addEventListener("click",()=>{btn.classList.add("clicked"); setTimeout(()=>btn.classList.remove("clicked"),300)})
+})
+
+// About modal
+function showAbout(){aboutModal.style.display="block"}
+function closeAbout(){aboutModal.style.display="none"}
+window.onclick=function(e){if(e.target==aboutModal){closeAbout()}}
+
+async function initCamera(){
+  const stream=await navigator.mediaDevices.getUserMedia({video:true})
+  video.srcObject=stream
+}
+initCamera()
+</script>
+
+</body>
+</html>
